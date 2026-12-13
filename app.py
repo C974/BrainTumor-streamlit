@@ -409,8 +409,17 @@ else:
             processed_image = MRIImagePreprocessor(preprocessing_mode)(image)
             # Match notebook input exactly: fixed 224x224 RGB tensor, then processor normalization.
             pixels = torch.from_numpy(np.asarray(processed_image).copy()).permute(2, 0, 1).float().div(255).unsqueeze(0)
-            mean = torch.tensor(image_processor.image_mean).view(1, 3, 1, 1)
-            std = torch.tensor(image_processor.image_std).view(1, 3, 1, 1)
+            # Transformers releases differ in whether processor settings are
+            # exposed as attributes. The serialized processor config is stable.
+            processor_config = image_processor.to_dict()
+            image_mean = getattr(image_processor, "image_mean", None)
+            image_std = getattr(image_processor, "image_std", None)
+            if image_mean is None:
+                image_mean = processor_config.get("image_mean", (0.5, 0.5, 0.5))
+            if image_std is None:
+                image_std = processor_config.get("image_std", (0.5, 0.5, 0.5))
+            mean = torch.tensor(image_mean).view(1, 3, 1, 1)
+            std = torch.tensor(image_std).view(1, 3, 1, 1)
             if attack == "Gaussian Noise":
                 pixels = add_gaussian_noise(pixels)
             elif attack == "Exposure":
