@@ -1,0 +1,5 @@
+actual,glioma,meningioma,notumor,pituitary
+glioma,295,5,0,0
+meningioma,3,302,0,1
+notumor,0,0,405,0
+pituitary,0,1,0,299

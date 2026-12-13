@@ -1,0 +1,16 @@
+# Local secrets
+.env
+.env.*
+*.env
+!*.env.example
+!*.env.template
+atlas-credentials.env
+.streamlit/secrets.toml
+
+# Training dataset stays in the private repository
+/Brain Tumor Dataset/
+
+# Python and notebook runtime artifacts
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
