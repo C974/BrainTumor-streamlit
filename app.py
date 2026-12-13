@@ -31,6 +31,19 @@ def get_app_database():
         st.error("MongoDB is not configured. Set MONGODB_URI in local or Streamlit secrets.")
         st.stop()
 
+def show_mongodb_error(error):
+    """Give a safe troubleshooting hint without displaying the connection URI."""
+    error_name = type(error).__name__
+    if error_name == "ServerSelectionTimeoutError":
+        hint = "Check Atlas Network Access and confirm the cluster host in MONGODB_URI."
+    elif error_name == "OperationFailure":
+        hint = "Check the database username, URL-encoded password, and database-user permissions."
+    elif error_name in {"ConfigurationError", "InvalidURI"}:
+        hint = "Check the MONGODB_URI format and URL-encode special characters in the password."
+    else:
+        hint = "Check the MONGODB_URI secret and Atlas network access."
+    st.error(f"MongoDB connection failed ({error_name}). {hint}")
+
 # Initialize session state variables
 if 'logged_in' not in st.session_state:
     st.session_state['logged_in'] = False
@@ -225,8 +238,8 @@ def login():
     if st.button("Login"):
         try:
             user = get_app_database()["users"].find_one({"username": username})
-        except Exception:
-            st.error("Could not reach MongoDB. Check the connection string and Atlas network access.")
+        except Exception as error:
+            show_mongodb_error(error)
             return
         if user and verify_password(password, user["password"]):
             st.session_state.logged_in = True
@@ -270,8 +283,8 @@ def signup():
                 if users_collection.find_one({"username": username}):
                     st.error("Username already exists")
                     return
-            except Exception:
-                st.error("Could not reach MongoDB. Check the connection string and Atlas network access.")
+            except Exception as error:
+                show_mongodb_error(error)
                 return
                 
             # Password validation
